@@ -1,0 +1,54 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Suleman Gulzar", email = "suleman_gulzar@icloud.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "aioboto3>=15.5.0",
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "fastapi[standard]>=0.115.0",
+    "greenlet>=3.5.6",
+    "gunicorn>=23.0.0",
+    "httpx>=0.28.1",
+    "passlib[argon2]>=1.7.4",
+    "python-multipart>=0.0.22",
+    "pydantic-settings>=2.16.3",
+    "pyjwt>=2.15.1",
+    "scalar-fastapi>=1.9.3",
+    "sqlalchemy>=2.1.8",
+    "sqlmodel>=0.0.50",
+    "uvicorn[standard]>=0.54.0",
+    "psycopg>=3.3.9",
+    "fastapi-cli>=0.0.34",
+    "slowapi>=0.1.10",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+]
+
+[project.scripts]
+backend = "backend:main"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "integration: requires the dedicated PostgreSQL test database",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.vercel]
+entrypoint = "src.backend.main:app"
+[tool.fastapi]
+entrypoint = "backend.main:app"
