@@ -20,11 +20,17 @@ class CheckoutRequest(BaseModel):
     items: list[CheckoutItemRequest] = Field(min_length=1, max_length=100)
 
 
+class AdminOrderItemUpdate(BaseModel):
+    id: UUID
+    quantity: int = Field(ge=1)
+
+
 class AdminOrderUpdateRequest(BaseModel):
     customer_name: str | None = Field(default=None, min_length=1, max_length=150)
     customer_phone: str | None = Field(default=None, min_length=1, max_length=30)
     customer_email: str | None = Field(default=None, max_length=320)
     delivery_address: str | None = Field(default=None, min_length=1)
+    items: list[AdminOrderItemUpdate] | None = None
 
 
 class OrderItemResponse(BaseModel):

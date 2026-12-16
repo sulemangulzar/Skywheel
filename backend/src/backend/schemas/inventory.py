@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 class InventoryAdjustmentRequest(BaseModel):
     adjustment_type: str = Field(pattern="^(ADD|REMOVE|SET)$")
-    quantity: int = Field(ge=0)
+    quantity: Decimal = Field(ge=0)
     reason: str | None = Field(default=None, max_length=500)
 
 

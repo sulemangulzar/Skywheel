@@ -8,19 +8,41 @@ import { ProductVisual } from '@/components/product-visual';
 import { WhatsAppIcon } from '@/components/whatsapp-icon';
 import { ProductCard } from '@/components/product-card';
 import { categories, type Product } from '@/lib/products';
+import { fetchAllPublicProducts } from '@/lib/api';
 import { formatPrice } from '@/lib/utils';
 
 export function ProductDetails({ product, relatedProducts }: { product: Product; relatedProducts: Product[] }) {
   const { addItem, checkoutProduct } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [zoomed, setZoomed] = useState(false);
+  const [checkingStock, setCheckingStock] = useState(false);
+  const [stockError, setStockError] = useState<string | null>(null);
   const collection = categories.find((item) => item.slug === product.category);
   const collectionName = collection?.name ?? 'Shop';
   const collectionHref = collection ? `/shop/${product.category}` : '/shop';
   const total = quantity * product.price;
 
   function changeQuantity(value: number) {
+    setStockError(null);
     setQuantity(Math.min(20, Math.max(1, Number.isFinite(value) ? Math.floor(value) : 1)));
+  }
+
+  async function verifyStockAndRun(action: () => void) {
+    setCheckingStock(true);
+    setStockError(null);
+    try {
+      const liveProducts = await fetchAllPublicProducts();
+      const match = liveProducts.find((p) => p.id === product.id);
+      if (match && !match.in_stock) {
+        setStockError(`${product.name} is currently out of stock.`);
+        return;
+      }
+      action();
+    } catch {
+      action();
+    } finally {
+      setCheckingStock(false);
+    }
   }
 
   return (
@@ -83,9 +105,10 @@ export function ProductDetails({ product, relatedProducts }: { product: Product;
                   <input id="product-quantity" type="number" inputMode="numeric" min={1} max={20} step={1} value={quantity} disabled={!product.inStock} onChange={(event) => changeQuantity(event.target.valueAsNumber)} className="h-9 w-9 appearance-none bg-transparent text-center text-sm font-medium focus:outline-2 focus:outline-accent disabled:opacity-50 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" style={{ MozAppearance: 'textfield' }} />
                   <button type="button" aria-label="Increase quantity" disabled={quantity >= 20 || !product.inStock} onClick={() => changeQuantity(quantity + 1)} className="flex h-full w-9 items-center justify-center rounded-r-[4px] hover:bg-tint focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-35"><Plus size={14} aria-hidden="true" /></button>
                 </div>
-                <button type="button" disabled={!product.inStock} onClick={() => addItem(product, quantity)} className="btn btn-primary min-h-12 flex-1 gap-2 px-3 text-sm disabled:cursor-not-allowed disabled:opacity-40"><ShoppingBag size={16} aria-hidden="true" />{product.inStock ? 'Add to cart' : 'Out of stock'}{product.inStock && <ArrowUpRight size={16} aria-hidden="true" className="ml-auto hidden sm:block" />}</button>
+                <button type="button" disabled={!product.inStock || checkingStock} onClick={() => verifyStockAndRun(() => addItem(product, quantity))} className="btn btn-primary min-h-12 flex-1 gap-2 px-3 text-sm disabled:cursor-not-allowed disabled:opacity-40"><ShoppingBag size={16} aria-hidden="true" />{checkingStock ? 'Checking…' : product.inStock ? 'Add to cart' : 'Out of stock'}{product.inStock && !checkingStock && <ArrowUpRight size={16} aria-hidden="true" className="ml-auto hidden sm:block" />}</button>
               </div>
-              {product.inStock && <button type="button" onClick={() => checkoutProduct(product, quantity)} className="btn btn-whatsapp mt-3 w-full"><WhatsAppIcon className="size-5" />Buy now on WhatsApp</button>}
+              {product.inStock && <button type="button" disabled={checkingStock} onClick={() => verifyStockAndRun(() => checkoutProduct(product, quantity))} className="btn btn-whatsapp mt-3 w-full"><WhatsAppIcon className="size-5" />{checkingStock ? 'Checking stock…' : 'Buy now on WhatsApp'}</button>}
+              {stockError && <p role="alert" className="mt-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-accent">{stockError}</p>}
               {product.inStock && <p className="mt-2 text-[10px] leading-5 text-muted">Checkout just this product. No need to add it to your cart.</p>}
               <p aria-live="polite" className="mt-3 text-[11px] text-muted">{quantity} {product.unit}{quantity > 1 ? 's' : ''} · Subtotal <span className="font-medium text-ink">Rs. {formatPrice(total)}</span>{quantity === 20 && ' · Maximum 20 per addition'}</p>
               {!product.inStock && <Link href={collectionHref} className="mt-4 inline-flex items-center gap-2 text-xs font-medium underline underline-offset-4">Explore other {collectionName.toLowerCase()} <ArrowRight size={13} aria-hidden="true" /></Link>}

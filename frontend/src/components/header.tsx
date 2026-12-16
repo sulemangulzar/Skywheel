@@ -15,10 +15,19 @@ export function Header() {
   const { count, setIsOpen } = useCart();
   const menu = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLDialogElement>(null);
+  function closeMenu() {
+    const dialog = menu.current;
+    if (!dialog || !dialog.open) return;
+    dialog.setAttribute("data-closing", "true");
+    window.setTimeout(() => {
+      dialog.removeAttribute("data-closing");
+      dialog.close();
+    }, 180);
+  }
   return <>
     <div className="bg-ink text-white">
       <div className="container-shell flex h-9 items-center justify-between gap-3 text-[10px] sm:text-xs">
-        <a href={business.mapsUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-on-dark hover:text-white"><MapPin size={11} aria-hidden="true" />{business.address}</a>
+        <a href={business.mapsUrl} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-1.5 truncate text-on-dark hover:text-white"><MapPin size={11} className="shrink-0" aria-hidden="true" /><span className="truncate">{business.address}</span></a>
         <span className="hidden text-xs text-on-dark md:block">Car care, tyres, batteries</span>
         <a href={business.phoneHref} className="flex shrink-0 items-center gap-1.5 font-semibold"><Phone size={11} aria-hidden="true" />{business.phone}</a>
       </div>
@@ -37,9 +46,9 @@ export function Header() {
         </div>
       </div>
     </header>
-    <dialog ref={menu} className="fixed inset-0 m-0 h-dvh max-h-dvh w-full max-w-none overflow-y-auto bg-paper p-6 text-ink" aria-label="Navigation">
-      <div className="flex items-center justify-between"><Logo onNavigate={() => menu.current?.close()} /><button onClick={() => menu.current?.close()} aria-label="Close menu" className="p-2"><X size={22} /></button></div>
-      <nav className="mt-8" aria-label="Mobile navigation">{[...links, { label: "Contact & location", href: "/contact" }].map((link) => <Link key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined} onClick={() => menu.current?.close()} className="flex items-center justify-between border-b border-line py-4 text-lg font-semibold"><span>{link.label}</span><ArrowRight size={18} /></Link>)}</nav>
+    <dialog ref={menu} onCancel={(event) => { event.preventDefault(); closeMenu(); }} className="mobile-drawer fixed inset-0 m-0 h-dvh max-h-dvh w-full max-w-none overflow-y-auto bg-paper p-6 text-ink" aria-label="Navigation">
+      <div className="flex items-center justify-between"><Logo onNavigate={closeMenu} /><button onClick={closeMenu} aria-label="Close menu" className="p-2"><X size={22} /></button></div>
+      <nav className="mt-8" aria-label="Mobile navigation">{[...links, { label: "Contact & location", href: "/contact" }].map((link) => <Link key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined} onClick={closeMenu} className="flex items-center justify-between border-b border-line py-4 text-lg font-semibold"><span>{link.label}</span><ArrowRight size={18} /></Link>)}</nav>
       <a href={business.phoneHref} className="btn btn-dark mt-8 w-full"><Phone size={15} />Call {business.phone}</a>
       <p className="mt-6 text-sm text-muted">{business.address}</p>
     </dialog>

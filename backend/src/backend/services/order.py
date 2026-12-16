@@ -164,11 +164,45 @@ async def update_order(
     session: AsyncSession, order_id: UUID, request: AdminOrderUpdateRequest
 ) -> AdminOrderResponse:
     repository = OrderRepository(session)
-    order = await repository.get_by_id(order_id)
+    order = await repository.get_by_id(order_id, lock=True)
     if order is None:
         raise HTTPException(status_code=404, detail="Order not found")
-    for field, value in request.model_dump(exclude_unset=True).items():
+    data = request.model_dump(exclude_unset=True)
+    items_update = data.pop("items", None)
+    for field, value in data.items():
         setattr(order, field, value)
+
+    if items_update is not None:
+        from decimal import Decimal
+        from backend.models.products import Product
+
+        item_map = {item.id: item for item in order.items}
+        for upd in items_update:
+            order_item = item_map.get(upd["id"])
+            if order_item is None:
+                continue
+            diff = upd["quantity"] - order_item.quantity
+            if diff != 0:
+                if order.status != "CANCELLED":
+                    product = await session.get(
+                        Product, order_item.product_id, with_for_update=True
+                    )
+                    if product is not None:
+                        if diff > 0:
+                            if product.quantity < diff:
+                                raise HTTPException(
+                                    status_code=400,
+                                    detail=f"Insufficient stock for {order_item.product_name}",
+                                )
+                            product.quantity -= Decimal(diff)
+                        else:
+                            product.quantity += Decimal(abs(diff))
+                order_item.quantity = upd["quantity"]
+                order_item.subtotal = order_item.unit_price * Decimal(upd["quantity"])
+        order.total_amount = sum(
+            (item.subtotal for item in order.items), Decimal("0")
+        )
+
     order.updated_at = datetime.now(UTC)
     await session.commit()
     loaded = await repository.get_by_id(order.id)

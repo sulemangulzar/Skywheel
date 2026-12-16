@@ -46,7 +46,7 @@ export default async function HomePage() {
     </section>
 
     <section id="collections" className="container-shell pb-16 sm:pb-20">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4"><h2 className="section-title">Tyres, wheels & accessories</h2><Link href="/shop" className="inline-flex items-center gap-2 text-sm hover:text-accent">Browse the shop <ArrowUpRight size={17} /></Link></div>
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4"><h2 className="section-title">Oils, tyres & accessories</h2><Link href="/shop" className="inline-flex items-center gap-2 text-sm hover:text-accent">Browse the shop <ArrowUpRight size={17} /></Link></div>
       <div className="grid gap-4 md:grid-cols-3">{collections.map((collection, index) => <Link key={collection.href} href={collection.href} className={`group flex min-h-[340px] flex-col overflow-hidden rounded-md border border-line ${index === 1 ? "bg-tint" : "bg-paper"}`}>
         <div className="h-[250px] p-5"><ProductVisual product={collection.product} /></div>
         <div className="mt-auto flex items-end justify-between gap-3 p-6 pt-0"><div><h3 className="text-2xl font-semibold tracking-tight group-hover:text-accent">{collection.title}</h3><p className="mt-2 text-xs leading-5 text-muted">{collection.description}</p></div><ArrowUpRight size={22} className="shrink-0 text-accent" /></div>

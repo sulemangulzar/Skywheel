@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
 import { categories, type Category, type Product } from '@/lib/products';
 import { ProductCard } from '@/components/product-card';
+import { LoadingOverlay } from '@/components/loading-shimmer';
 import { fetchAllPublicProducts, fetchPublicBrands, fetchPublicCategories, type ApiBrand, type ApiCategory } from '@/lib/api';
 
 const PAGE_SIZE = 12;
@@ -33,6 +34,7 @@ export function Catalog({ category, initialProducts = [] }: { category?: Categor
   const [publicBrands, setPublicBrands] = useState<ApiBrand[]>([]);
   const [publicCategories, setPublicCategories] = useState<ApiCategory[]>([]);
   const [loadError, setLoadError] = useState('');
+  const [isFetching, setIsFetching] = useState(false);
 
   useEffect(() => {
     if (initialLoad.current) {
@@ -40,6 +42,7 @@ export function Catalog({ category, initialProducts = [] }: { category?: Categor
       return;
     }
     let active = true;
+    setIsFetching(true);
     Promise.all([
       fetchAllPublicProducts({ category, search: query || undefined, brand: brand || undefined }),
       fetchPublicBrands(),
@@ -85,6 +88,9 @@ export function Catalog({ category, initialProducts = [] }: { category?: Categor
       })
       .catch((error: unknown) => {
         if (active) setLoadError(error instanceof Error ? error.message : 'Products could not be loaded.');
+      })
+      .finally(() => {
+        if (active) setIsFetching(false);
       });
     return () => { active = false; };
   }, [category, query, brand]);
@@ -219,7 +225,8 @@ export function Catalog({ category, initialProducts = [] }: { category?: Categor
 
             {activeFilters.length > 0 && <div className="mb-6 flex flex-wrap gap-2" aria-label="Active filters">{activeFilters.map((filter) => <button key={filter.key} type="button" onClick={() => update({ [filter.key]: null })} aria-label={`Remove filter ${filter.label}`} className="inline-flex max-w-full items-center gap-2 rounded-[3px] border border-line bg-tint px-2.5 py-1.5 text-xs hover:border-muted focus-visible:outline-2 focus-visible:outline-accent"><span className="truncate">{filter.label}</span><X size={12} className="shrink-0" aria-hidden="true" /></button>)}</div>}
 
-            <div aria-busy={isPending} className={`transition-opacity ${isPending ? 'opacity-60' : ''}`}>
+            <div aria-busy={isPending || isFetching} className={`relative transition-opacity ${isPending || isFetching ? 'opacity-60' : ''}`}>
+              {(isPending || isFetching) && <LoadingOverlay label="Updating products" />}
               {loadError ? (
                   <p role="alert" className="rounded-[6px] border border-line bg-surface px-6 py-10 text-sm text-muted">{loadError}</p>
                 ) : shownProducts.length ? (
@@ -258,5 +265,19 @@ export function Catalog({ category, initialProducts = [] }: { category?: Categor
 }
 
 export function CatalogSkeleton() {
-  return <div className="container-shell min-h-[65vh] py-16" role="status"><p className="font-mono text-xs uppercase tracking-widest text-muted">Loading the collection…</p><div aria-hidden="true" className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{[1, 2, 3, 4].map((item) => <div key={item} className="h-72 rounded-[6px] bg-white motion-safe:animate-pulse" />)}</div></div>;
+  return (
+    <div className="container-shell min-h-[65vh] py-16" role="status" aria-label="Loading products">
+      <div className="shimmer h-4 w-44 rounded" />
+      <div aria-hidden="true" className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((item) => (
+          <div key={item} className="overflow-hidden rounded-[6px] border border-line bg-white p-3">
+            <div className="shimmer h-44 w-full rounded" />
+            <div className="shimmer mt-3 h-3 w-1/3 rounded" />
+            <div className="shimmer mt-2 h-4 w-3/4 rounded" />
+            <div className="shimmer mt-3 h-4 w-1/2 rounded" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }

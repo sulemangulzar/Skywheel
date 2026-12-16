@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { useCart, type CartItem } from "@/components/cart-provider";
 import { ProductVisual } from "@/components/product-visual";
 import { OrderConfirmation } from "@/components/order-confirmation";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
+import { fetchAllPublicProducts } from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
+import { LoadingOverlay } from "@/components/loading-shimmer";
 
 export function CartLine({ item, onNavigate }: { item: CartItem; onNavigate?: () => void }) {
   const { updateQuantity, removeItem } = useCart();
@@ -36,6 +38,8 @@ export function CartDrawer() {
   const dialog = useRef<HTMLDialogElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  const [checkingStock, setCheckingStock] = useState(false);
+  const [stockError, setStockError] = useState<string | null>(null);
   const orderItems = checkoutSelection?.source === "product" ? checkoutSelection.items : items;
   useEffect(() => {
     if (isOpen) {
@@ -51,6 +55,30 @@ export function CartDrawer() {
     if (content.current) content.current.scrollTop = 0;
     if (checkoutSelection) title.current?.focus();
   }, [isOpen, checkoutSelection]);
+  useEffect(() => {
+    setStockError(null);
+  }, [items, isOpen]);
+
+  async function handleCheckoutCart() {
+    setCheckingStock(true);
+    setStockError(null);
+    try {
+      const liveProducts = await fetchAllPublicProducts();
+      for (const item of items) {
+        const match = liveProducts.find((p) => p.id === item.product.id);
+        if (match && !match.in_stock) {
+          setStockError(`${item.product.name} is currently out of stock.`);
+          return;
+        }
+      }
+      checkoutCart();
+    } catch {
+      checkoutCart();
+    } finally {
+      setCheckingStock(false);
+    }
+  }
+
   const close = () => setIsOpen(false);
   const empty = checkoutSelection ? orderItems.length === 0 : items.length === 0;
   return (
@@ -64,12 +92,14 @@ export function CartDrawer() {
           <div className="flex min-w-0 items-center gap-3"><span className={`flex size-8 shrink-0 items-center justify-center rounded-lg text-white ${checkoutSelection ? 'bg-[#178c46]' : 'bg-ink'}`}>{checkoutSelection ? <WhatsAppIcon className="size-5" /> : <ShoppingBag size={17} />}</span><h2 ref={title} tabIndex={-1} id="cart-title" className="text-base font-medium tracking-[-.025em] focus:outline-none">{checkoutSelection ? "Confirm order" : "Your cart"}</h2>{!checkoutSelection && <span className="rounded-full bg-accent/8 px-2.5 py-0.5 text-xs font-semibold text-accent">{count}</span>}</div>
           <button type="button" autoFocus aria-label={checkoutSelection ? "Close order confirmation" : "Close cart"} onClick={close} className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-ink"><X size={19} /></button>
         </div>
-        <div ref={content} className="cart-dialog-content p-4 sm:p-6">
+        <div ref={content} className="cart-dialog-content relative p-4 sm:p-6">
+          {checkingStock && <LoadingOverlay label="Checking stock" />}
           {empty ? <div className="flex flex-col items-center justify-center py-10 text-center"><ShoppingBag size={36} strokeWidth={1} className="text-subtle" /><h3 className="mt-5 text-2xl font-bold tracking-tight">Room for your next upgrade.</h3><p className="mt-3 max-w-65 text-sm leading-relaxed text-muted">Your cart is empty. Let’s find something for the road ahead.</p><Link href="/shop" onClick={close} className="btn btn-dark mt-6">Explore the collection <ArrowRight size={16} /></Link></div> : checkoutSelection ? isOpen && <OrderConfirmation items={orderItems} showHeading={false} onBack={checkoutSelection.source === "product" ? close : backToCart} /> : <div className="space-y-3">{items.map((item) => <CartLine key={item.product.id} item={item} onNavigate={close} />)}</div>}
         </div>
         {!empty && !checkoutSelection && <div className="shrink-0 border-t border-[#eceef1] px-5 py-5 sm:px-6">
           <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted">Grand total <span className="text-[10px]">/ products only</span></span><strong className="text-lg font-medium tracking-tight">{formatPrice(subtotal)} PKR</strong></div>
-          <button type="button" onClick={checkoutCart} className="btn btn-whatsapp mt-4 w-full rounded-xl! text-[13px]! font-medium!"><WhatsAppIcon className="size-5" />Place order on WhatsApp</button>
+          {stockError && <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-accent">{stockError}</p>}
+          <button type="button" disabled={checkingStock} onClick={handleCheckoutCart} className="btn btn-whatsapp mt-4 w-full rounded-xl! text-[13px]! font-medium!"><WhatsAppIcon className="size-5" />{checkingStock ? "Checking stock…" : "Place order on WhatsApp"}</button>
 
         </div>}
       </div>
