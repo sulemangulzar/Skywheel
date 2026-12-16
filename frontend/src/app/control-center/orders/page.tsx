@@ -142,7 +142,7 @@ export default function OrdersPage() {
                 aria-hidden="true"
               />
               <input
-                className="field pl-10"
+                className="field search-input pl-10"
                 placeholder="Search order number or customer"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}

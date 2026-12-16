@@ -198,10 +198,10 @@ export function Catalog({ category, initialProducts = [] }: { category?: Categor
 
       <div className="container-shell py-7 sm:py-10">
         <div className="mb-7 flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-center sm:justify-between">
-          <form key={query} role="search" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); update({ q: String(data.get('q') ?? '').trim() }); }} className="flex w-full items-center rounded-[4px] border border-line bg-white focus-within:border-muted sm:max-w-md">
+          <form key={query} role="search" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); update({ q: String(data.get('q') ?? '').trim() }); }} className="flex w-full items-center rounded-[4px] border border-line bg-white sm:max-w-md">
             <Search size={17} aria-hidden="true" className="ml-3.5 shrink-0 text-muted" />
             <label htmlFor="catalog-search" className="sr-only">Search products by name, brand, or size</label>
-            <input id="catalog-search" name="q" type="search" defaultValue={query} placeholder="Search by name, brand, or size" className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm outline-none placeholder:text-muted" />
+            <input id="catalog-search" name="q" type="search" defaultValue={query} placeholder="Search by name, brand, or size" className="search-input min-w-0 flex-1 bg-transparent px-3 py-3 text-sm placeholder:text-muted" />
             <button type="submit" aria-label="Search products" className="mr-1.5 flex size-9 shrink-0 items-center justify-center rounded-[3px] text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"><ArrowRight size={17} aria-hidden="true" /></button>
           </form>
           <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted">Illustrative catalog · Prices in PKR</p>

@@ -55,7 +55,7 @@ export function Header() {
     <dialog ref={search} className="fixed inset-x-0 top-28 mx-auto w-[calc(100%_-_32px)] max-w-2xl rounded-md bg-paper p-6 text-ink sm:p-8" aria-labelledby="search-title">
       <div className="mb-6 flex items-center justify-between"><h2 id="search-title" className="text-2xl font-semibold">Search products</h2><button onClick={() => search.current?.close()} aria-label="Close search" className="p-2"><X size={19} /></button></div>
       <form onSubmit={(event) => { event.preventDefault(); const query = String(new FormData(event.currentTarget).get("q") ?? "").trim(); search.current?.close(); router.push(`/shop${query ? `?q=${encodeURIComponent(query)}` : ""}`); }} className="flex gap-2">
-        <label className="sr-only" htmlFor="header-search">Product name, brand or size</label><input autoFocus id="header-search" name="q" type="search" placeholder="Try Michelin, 185/65 R15, or wheels" className="field min-w-0 flex-1" /><button className="btn btn-dark px-4" aria-label="Search products"><ArrowRight size={20} /></button>
+        <label className="sr-only" htmlFor="header-search">Product name, brand or size</label><input autoFocus id="header-search" name="q" type="search" placeholder="Try Michelin, 185/65 R15, or wheels" className="field search-input min-w-0 flex-1" /><button className="btn btn-dark px-4" aria-label="Search products"><ArrowRight size={20} /></button>
       </form>
       <p className="mt-6 text-sm text-muted">Shop by category</p><div className="mt-3 flex flex-wrap gap-3">{links.slice(0, 3).map((link) => <Link key={link.href} href={link.href} onClick={() => search.current?.close()} className="rounded-sm border border-line px-3 py-2 text-xs hover:bg-tint">{link.label} ↗</Link>)}</div>
     </dialog>

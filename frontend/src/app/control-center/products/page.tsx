@@ -509,7 +509,7 @@ function ProductsContent() {
                 aria-hidden="true"
               />
               <input
-                className="field pl-10"
+                className="field search-input pl-10"
                 placeholder="Search code or name"
                 value={search}
                 onChange={(event) => {

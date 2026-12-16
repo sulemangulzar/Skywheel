@@ -95,7 +95,7 @@ export default function InventoryPage() {
                 aria-hidden="true"
               />
               <input
-                className="field pl-10"
+                className="field search-input pl-10"
                 placeholder="Search product or code"
                 value={search}
                 onChange={(event) => {

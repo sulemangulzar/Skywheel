@@ -61,6 +61,10 @@ summary::-webkit-details-marker { display: none; }
 .btn:disabled { opacity: .4; cursor: not-allowed; }
 .field { width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--color-line); border-radius: 4px; background: white; font-size: 13px; }
 .field.pl-10 { padding-left: 40px; }
+.field.search-input:focus,
+.field.search-input:focus-visible { border-color: var(--color-line); outline: none; box-shadow: none; }
+.search-input:focus,
+.search-input:focus-visible { outline: none; box-shadow: none; }
 .field:focus { border-color: var(--color-ink); outline: 2px solid var(--color-ink); outline-offset: 2px; }
 .field-label { display: block; margin-bottom: 8px; font-size: 11px; font-weight: 600; }
 
