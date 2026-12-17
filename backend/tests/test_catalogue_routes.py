@@ -38,11 +38,12 @@ def test_public_product_schema_does_not_expose_internal_fields() -> None:
 
 def test_admin_order_management_contract() -> None:
     paths = app.openapi()["paths"]
-    assert set(paths["/api/v1/admin/orders"]) == {"get"}
+    assert set(paths["/api/v1/admin/orders"]) == {"get", "post"}
     assert set(paths["/api/v1/admin/orders/{order_id}"]) == {"get", "patch", "delete"}
     assert "security" in paths["/api/v1/admin/orders/{order_id}/approve"]["patch"]
     assert "security" in paths["/api/v1/admin/orders/{order_id}/reject"]["patch"]
     assert "security" in paths["/api/v1/admin/orders"]["get"]
+    assert "security" in paths["/api/v1/admin/orders"]["post"]
     assert "security" in paths["/api/v1/admin/orders/{order_id}"]["get"]
     parameters = {parameter["name"] for parameter in paths["/api/v1/admin/orders"]["get"]["parameters"]}
     assert {"status", "search", "page", "page_size"}.issubset(parameters)

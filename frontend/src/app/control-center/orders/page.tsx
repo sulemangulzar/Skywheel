@@ -126,10 +126,13 @@ export default function OrdersPage() {
               Review orders and move them through fulfilment.
             </p>
           </div>
-          <Link className="btn btn-outline w-full sm:w-auto" href="/control-center">
-            <ArrowLeft size={15} aria-hidden="true" />
-            Back to overview
-          </Link>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <Link className="btn btn-primary w-full sm:w-auto" href="/control-center/orders/new">Add manual order</Link>
+            <Link className="btn btn-outline w-full sm:w-auto" href="/control-center">
+              <ArrowLeft size={15} aria-hidden="true" />
+              Back to overview
+            </Link>
+          </div>
         </header>
 
         <section className="relative mt-6 rounded-xl border border-line bg-white p-4 sm:mt-8 sm:p-6">

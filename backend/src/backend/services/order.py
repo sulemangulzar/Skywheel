@@ -12,9 +12,10 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from backend.core.config import settings
 from backend.models.order_items import OrderItem
-from backend.models.orders import Order
+from backend.models.orders import Order, OrderStatus
 from backend.repositories.order_repository import OrderRepository
 from backend.schemas.order import (
+    AdminOrderCreateRequest,
     AdminOrderPage,
     AdminOrderResponse,
     AdminOrderUpdateRequest,
@@ -140,6 +141,15 @@ async def checkout(
     return _order_response(loaded or order)
 
 
+async def create_manual_order(
+    session: AsyncSession,
+    request: AdminOrderCreateRequest,
+) -> AdminOrderResponse:
+    # Keep manual orders on the same stock validation and creation path as checkout.
+    created = await checkout(session, request)
+    return await get_order(session, created.id)
+
+
 async def list_orders(
     session: AsyncSession,
     order_status: str | None,
@@ -242,7 +252,7 @@ async def transition(
         "APPROVED": {"CANCELLED", "SHIPPED"},
         "SHIPPED": {"DELIVERED"},
         "DELIVERED": {"RETURNED"},
-        "CANCELLED": set(),
+        "CANCELLED": {"APPROVED"},
         "RETURNED": set(),
     }
     if target not in allowed_transitions:
@@ -264,10 +274,11 @@ async def transition(
                 detail=f"Cannot change order from {current} to {target}",
             )
 
-        needs_stock_change = (
+        releases_stock = (
             current in {"PENDING", "APPROVED"} and target == "CANCELLED"
         ) or (current == "DELIVERED" and target == "RETURNED")
-        if needs_stock_change:
+        reserves_stock = current == "CANCELLED" and target == "APPROVED"
+        if releases_stock or reserves_stock:
             quantities: dict[UUID, int] = {}
             for item in order.items:
                 quantities[item.product_id] = quantities.get(item.product_id, 0) + item.quantity
@@ -275,11 +286,19 @@ async def transition(
                 product.id: product
                 for product in await repository.lock_products(sorted(quantities, key=str))
             }
-            for product_id, quantity in quantities.items():
-                if product_id in products:
-                    products[product_id].quantity += quantity
+            if reserves_stock:
+                for product_id, quantity in quantities.items():
+                    product = products.get(product_id)
+                    if product is None or not product.is_active or product.quantity < quantity:
+                        raise HTTPException(status_code=409, detail="Insufficient stock")
+                for product_id, quantity in quantities.items():
+                    products[product_id].quantity -= quantity
+            else:
+                for product_id, quantity in quantities.items():
+                    if product_id in products:
+                        products[product_id].quantity += quantity
 
-        order.status = target
+        order.status = OrderStatus(target)
         order.updated_at = datetime.now(UTC)
         if reason is None:
             await repository.add_history(order.id, target)

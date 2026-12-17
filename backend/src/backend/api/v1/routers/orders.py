@@ -6,6 +6,7 @@ from backend.core.rate_limit import limiter
 from backend.dependencies import AdminOrSuperAdmin, SessionDep
 from backend.models.orders import OrderStatus
 from backend.schemas.order import (
+    AdminOrderCreateRequest,
     AdminOrderPage,
     AdminOrderResponse,
     AdminOrderUpdateRequest,
@@ -15,6 +16,7 @@ from backend.schemas.order import (
 )
 from backend.services.order import (
     checkout,
+    create_manual_order,
     delete_order,
     get_order,
     list_orders,
@@ -35,6 +37,15 @@ async def create_checkout(
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", max_length=100),
 ):
     return await checkout(session, payload, idempotency_key)
+
+
+@admin_router.post("", response_model=AdminOrderResponse, status_code=status.HTTP_201_CREATED)
+async def create_admin_order(
+    payload: AdminOrderCreateRequest,
+    session: SessionDep,
+    _: AdminOrSuperAdmin,
+):
+    return await create_manual_order(session, payload)
 
 
 @admin_router.get("", response_model=AdminOrderPage)

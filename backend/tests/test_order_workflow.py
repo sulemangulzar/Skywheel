@@ -151,6 +151,38 @@ async def test_approval_deducts_exact_quantity_and_records_history(monkeypatch) 
 
 
 @pytest.mark.asyncio
+async def test_cancelled_order_can_be_approved_again_and_re_reserves_stock(monkeypatch) -> None:
+    product = make_product(quantity=10)
+    item = OrderItem(product_id=product.id, product_name="Tyre", quantity=3,
+                     unit_price=Decimal(120), subtotal=Decimal(360))
+    order = make_order(status="CANCELLED", items=[item])
+    session = FakeSession()
+    history_statuses = []
+
+    class OrderRepo:
+        def __init__(self, session):
+            pass
+
+        async def get_by_id(self, order_id, lock=False):
+            return order
+
+        async def lock_products(self, ids):
+            return [product]
+
+        async def add_history(self, order_id, status):
+            history_statuses.append(status)
+            order.status_history.append(OrderStatusHistory(order_id=order.id, status=status))
+
+    monkeypatch.setattr("backend.services.order.OrderRepository", OrderRepo)
+
+    result = await transition(session, order.id, "APPROVED")
+
+    assert result.status == "APPROVED"
+    assert product.quantity == 7
+    assert history_statuses == ["APPROVED"]
+
+
+@pytest.mark.asyncio
 async def test_rejection_does_not_deduct_stock(monkeypatch) -> None:
     product = make_product(quantity=10)
     item = OrderItem(product_id=product.id, product_name="Tyre", quantity=3,

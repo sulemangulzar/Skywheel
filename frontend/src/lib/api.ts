@@ -274,6 +274,7 @@ export function updateAdminProduct(id: string, payload: unknown) { return adminF
 export function setAdminProductStatus(id: string, is_active: boolean) { return adminFetch<AdminProduct>(`/admin/products/${encodeURIComponent(id)}/status`, { method: "PATCH", body: JSON.stringify({ is_active }) }); }
 export function deleteAdminProduct(id: string) { return adminFetch<AdminProduct>(`/admin/products/${encodeURIComponent(id)}`, { method: "DELETE" }); }
 export function adminOrders(params: Record<string, string | number | undefined> = {}) { const query = new URLSearchParams(); Object.entries(params).forEach(([key, value]) => value !== undefined && query.set(key, String(value))); return adminFetch<AdminPage<AdminOrder>>(`/admin/orders?${query}`); }
+export function createAdminOrder(payload: unknown) { return adminFetch<AdminOrder>("/admin/orders", { method: "POST", body: JSON.stringify(payload) }); }
 export function adminOrder(id: string) { return adminFetch<AdminOrder>(`/admin/orders/${encodeURIComponent(id)}`); }
 export function updateAdminOrder(id: string, payload: unknown) { return adminFetch<AdminOrder>(`/admin/orders/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(payload) }); }
 export function deleteAdminOrder(id: string) { return adminFetch<void>(`/admin/orders/${encodeURIComponent(id)}`, { method: "DELETE" }); }

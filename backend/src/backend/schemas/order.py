@@ -20,6 +20,10 @@ class CheckoutRequest(BaseModel):
     items: list[CheckoutItemRequest] = Field(min_length=1, max_length=100)
 
 
+class AdminOrderCreateRequest(CheckoutRequest):
+    pass
+
+
 class AdminOrderItemUpdate(BaseModel):
     id: UUID
     quantity: int = Field(ge=1)

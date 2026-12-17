@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useRef, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useRef, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
   Boxes,
   FolderTree,
   LayoutDashboard,
+  LogOut,
   Menu,
   Package,
   ShoppingCart,
@@ -16,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { adminLogout } from "@/lib/api";
 
 const links = [
   { label: "Overview", href: "/control-center", icon: LayoutDashboard },
@@ -30,7 +32,9 @@ const links = [
 
 export default function ControlCenterLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const menuRef = useRef<HTMLDialogElement>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   function closeMenu() {
     const dialog = menuRef.current;
@@ -44,6 +48,15 @@ export default function ControlCenterLayout({ children }: { children: ReactNode 
 
   if (pathname === "/control-center/login") {
     return <>{children}</>;
+  }
+
+  async function logout() {
+    setLoggingOut(true);
+    try {
+      await adminLogout();
+    } finally {
+      router.replace("/control-center/login");
+    }
   }
 
   function isActive(href: string) {
@@ -96,6 +109,15 @@ export default function ControlCenterLayout({ children }: { children: ReactNode 
               View store
               <ArrowUpRight size={13} aria-hidden="true" />
             </Link>
+            <button
+              type="button"
+              onClick={logout}
+              disabled={loggingOut}
+              className="hidden items-center gap-1.5 rounded border border-white/20 px-3 py-1.5 text-xs font-semibold text-on-dark transition-colors hover:border-white/40 hover:bg-white/10 hover:text-white sm:inline-flex disabled:opacity-60"
+            >
+              <LogOut size={13} aria-hidden="true" />
+              {loggingOut ? "Signing out…" : "Sign out"}
+            </button>
             <button
               type="button"
               onClick={() => menuRef.current?.showModal()}
@@ -161,7 +183,7 @@ export default function ControlCenterLayout({ children }: { children: ReactNode 
           })}
         </nav>
 
-        <div className="mt-8">
+        <div className="mt-8 space-y-3">
           <Link
             href="/"
             onClick={() => menuRef.current?.close()}
@@ -170,6 +192,15 @@ export default function ControlCenterLayout({ children }: { children: ReactNode 
             View public store
             <ArrowUpRight size={15} />
           </Link>
+          <button
+            type="button"
+            onClick={logout}
+            disabled={loggingOut}
+            className="btn btn-outline w-full"
+          >
+            <LogOut size={15} aria-hidden="true" />
+            {loggingOut ? "Signing out…" : "Sign out"}
+          </button>
         </div>
       </dialog>
 
